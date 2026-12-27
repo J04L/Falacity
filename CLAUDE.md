@@ -75,10 +75,20 @@ cargo install trunk --locked
 
 trunk serve              # desarrollo, con recarga automática
 trunk build --release    # versión para publicar, en dist/
-cargo test
-cargo clippy --target wasm32-unknown-unknown -- -D warnings
-cargo fmt
+cargo test -p reglas     # las reglas y los datos, en segundos
+cargo clippy --workspace --target wasm32-unknown-unknown -- -D warnings
+cargo fmt --all
+node arte/generar.cjs    # vuelve a dibujar el arte provisional
 ```
+
+## Cómo está organizado
+
+- `reglas/`: las reglas del juego, sin Bevy, con sus pruebas.
+- `reglas/datos/`: falacias, enemigos, frases y números del juego, en archivos RON. Cada archivo explica sus campos. Las pruebas comprueban que son coherentes.
+- `src/`: las pantallas. `partida.rs` une las acciones del jugador con las reglas; `estilo.rs` tiene los colores, las letras y los botones comunes.
+- `assets/`: letras e imágenes. El arte es provisional y sale de `arte/generar.cjs`.
+
+Las pantallas se diseñan para 1280 × 720 y se escalan solas. Al compilar para desarrollo, la consola del navegador muestra la respuesta correcta de cada frase, para poder probar partidas enteras.
 
 ## Forma de trabajar
 

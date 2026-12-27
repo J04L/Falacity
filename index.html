@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Falacias</title>
+    <link data-trunk rel="rust" data-wasm-opt="z" data-bindgen-target="web" />
+    <link data-trunk rel="copy-dir" href="assets" />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1240; touch-action: none; }
+      #juego { display: block; outline: none; }
+      #carga { position: fixed; inset: 0; display: grid; place-content: center; color: #ffe9a3; font: 24px Georgia, serif; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <canvas id="juego" tabindex="0"></canvas>
+    <p id="carga">Despertando a la hidra…</p>
+    <script>
+      addEventListener('TrunkApplicationStarted', () => document.getElementById('carga').remove());
+    </script>
+  </body>
+</html>

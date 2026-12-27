@@ -1,0 +1,53 @@
+[workspace]
+members = ["reglas"]
+
+[package]
+name = "falacias"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+publish = false
+
+[dependencies]
+bevy = { version = "=0.20.1", default-features = false, features = [
+    "std",
+    "async_executor",
+    "bevy_asset",
+    "bevy_log",
+    "bevy_state",
+    "bevy_winit",
+    "bevy_text",
+    "bevy_ui",
+    "bevy_ui_render",
+    "bevy_ui_widgets",
+    "bevy_picking",
+    "ui_picking",
+    "mouse",
+    "touch",
+    "keyboard",
+    "png",
+    "webgl2",
+    "x11",
+] }
+reglas = { path = "reglas" }
+web-time = "1"
+
+# El código propio se compila rápido y las dependencias, optimizadas.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+# Perfil para publicar en la web: prima el tamaño de la descarga.
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"
+
+[lints.clippy]
+# Las consultas y los sistemas de Bevy los superan con facilidad, y es lo normal.
+type_complexity = "allow"
+too_many_arguments = "allow"

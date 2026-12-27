@@ -1,0 +1,26 @@
+// Los números del juego. Cambia aquí un valor y todo lo demás se adapta.
+(
+    vidas: 3,
+    // Falacias que se ofrecen en cada frase, además de dejarla pasar.
+    opciones: 4,
+    // Tiempo para contestar: una base más lo que se tarda en leer.
+    segundos_base: 9.0,
+    segundos_por_palabra: 0.45,
+
+    aguante_minimo: 1,
+    aguante_maximo: 6,
+    // Una de cada 5 partidas, el aguante se sale de lo habitual del enemigo.
+    probabilidad_fuera_de_rango: 0.2,
+    // Cuántas frases son argumentos válidos.
+    probabilidad_frase_valida: 0.3,
+
+    mazo_minimo: 6,
+    mazo_maximo: 10,
+    cartas_por_partida: 3,
+
+    // Poderes de las cartas.
+    ad_hominem_velocidad: 0.65,
+    autoridad_probabilidad_de_acertar: 0.75,
+    mayoria_frases: 3,
+    falsa_causa_probabilidad_de_subir: 0.5,
+)
