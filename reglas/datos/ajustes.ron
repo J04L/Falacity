@@ -3,9 +3,13 @@
     vidas: 3,
     // Falacias que se ofrecen en cada frase, además de dejarla pasar.
     opciones: 4,
-    // Tiempo para contestar: una base más lo que se tarda en leer.
-    segundos_base: 9.0,
-    segundos_por_palabra: 0.45,
+    // Tiempo para contestar. Empieza cuando el enemigo termina de hablar.
+    segundos_para_contestar: 10.0,
+
+    // Acusar antes de que termine de hablar: por cuánto se multiplica lo que se gana
+    // si se acierta y lo que se pierde si se falla.
+    interrumpir_acierto: 2,
+    interrumpir_fallo: 2,
 
     aguante_minimo: 1,
     aguante_maximo: 6,

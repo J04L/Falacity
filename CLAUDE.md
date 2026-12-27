@@ -26,6 +26,9 @@ Todo el código lo escribe la IA. Joel dirige el proyecto: háblale en español,
   2. Sellar: cada fallo rompe un sello; si no queda ninguno, la falacia se escapa.
   3. Subrayar: hay tiempo límite y hacen falta al menos 60 puntos de 100.
   4. Al revés: 3 vidas; se pierde una cada vez que pillan al jugador.
+- **Presentación del nivel:** antes de cada partida se presenta al oponente de forma épica y el jugador lee sin prisa las 3 cartas que le han tocado. Empieza cuando quiere.
+- **Los enemigos hablan letra por letra**, como en Animal Crossing: respetan los signos de puntuación, cada uno tiene su manera de hablar y, cuanto más enfadados están, más deprisa hablan. No hay límite de tiempo para leer: el tiempo para contestar empieza cuando terminan.
+- **Se les puede interrumpir:** las opciones están a la vista desde que empiezan a hablar. Acertar antes de que terminen los enfada más, pero fallar cuesta más de lo que se gana.
 - **Primera versión:** al menos 10 cartas base, sin variantes: hombre de paja, pendiente resbaladiza, ad hominem, falsa dicotomía, apelación a la autoridad, generalización apresurada, apelación a la mayoría, apelación a la naturaleza, falsa causa y razonamiento circular.
 
 Las reglas detalladas están en el [documento de diseño](https://claude.ai/artifact/8iU6p8WEVDWSTyxgD5cYnk). Léelo antes de programar un modo. Lo que ahí figura como propuesta aún no está decidido.
@@ -42,7 +45,7 @@ No des nada de esto por hecho. Si una tarea depende de ello, pregunta a Joel.
 - Cómo reacciona la máquina en el modo al revés
 - Cómo se hacen las ilustraciones
 
-Para programar, usa como punto de partida estos valores, fáciles de cambiar: cuatro falacias posibles por frase más la opción de dejarla pasar, 2 sellos iniciales y 7 para atrapar la falacia, y un mínimo de 6 cartas en el mazo.
+Para programar, usa como punto de partida estos valores, fáciles de cambiar: cuatro falacias posibles por frase más la opción de dejarla pasar, interrumpir enfada el doble si se acierta y cuesta dos vidas si se falla, 2 sellos iniciales y 7 para atrapar la falacia, y un mínimo de 6 cartas en el mazo.
 
 Cuando algo se decida, pásalo a "Decidido" en el mismo cambio.
 
@@ -85,7 +88,7 @@ node arte/generar.cjs    # vuelve a dibujar el arte provisional
 
 - `reglas/`: las reglas del juego, sin Bevy, con sus pruebas.
 - `reglas/datos/`: falacias, enemigos, frases y números del juego, en archivos RON. Cada archivo explica sus campos. Las pruebas comprueban que son coherentes.
-- `src/`: las pantallas. `partida.rs` une las acciones del jugador con las reglas; `estilo.rs` tiene los colores, las letras y los botones comunes.
+- `src/`: las pantallas. `discurso.rs` enseña lo que se está diciendo y `voz.rs` lo hace sonar. `partida.rs` une las acciones del jugador con las reglas; `estilo.rs` tiene los colores, las letras y los botones comunes.
 - `assets/`: letras e imágenes. El arte es provisional y sale de `arte/generar.cjs`.
 
 Las pantallas se diseñan para 1280 × 720 y se escalan solas. Al compilar para desarrollo, la consola del navegador muestra la respuesta correcta de cada frase, para poder probar partidas enteras.

@@ -2451,6 +2451,8 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "reglas",
+ "wasm-bindgen",
+ "web-sys",
  "web-time",
 ]
 

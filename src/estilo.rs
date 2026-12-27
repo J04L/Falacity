@@ -37,6 +37,9 @@ pub enum Letra {
 pub struct Arte {
     letras: [Handle<Font>; 4],
     escena: Handle<Image>,
+    pub rayos: Handle<Image>,
+    pub voz: Handle<Image>,
+    pub voz_muda: Handle<Image>,
     pub vida: Handle<Image>,
     pub vida_rota: Handle<Image>,
     cartas: HashMap<String, Handle<Image>>,
@@ -99,7 +102,14 @@ impl Arte {
 
     fn sin_cargar(&self) -> impl Iterator<Item = UntypedAssetId> {
         let letras = self.letras.iter().map(|letra| letra.id().untyped());
-        let sueltas = [&self.escena, &self.vida, &self.vida_rota];
+        let sueltas = [
+            &self.escena,
+            &self.rayos,
+            &self.voz,
+            &self.voz_muda,
+            &self.vida,
+            &self.vida_rota,
+        ];
         letras.chain(
             sueltas
                 .into_iter()
@@ -133,6 +143,9 @@ fn preparar(mut commands: Commands, servidor: Res<AssetServer>, contenido: Res<C
             servidor.load("fuentes/AlegreyaSans-MediumItalic.ttf"),
         ],
         escena: servidor.load("escena.png"),
+        rayos: servidor.load("rayos.png"),
+        voz: servidor.load("iconos/voz.png"),
+        voz_muda: servidor.load("iconos/voz_muda.png"),
         vida: servidor.load("iconos/vida.png"),
         vida_rota: servidor.load("iconos/vida_rota.png"),
         cartas: contenido

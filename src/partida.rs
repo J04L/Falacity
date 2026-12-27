@@ -1,6 +1,6 @@
 //! Une las acciones del jugador con las reglas del combate. Aquí no se pinta nada.
 
-use crate::{Accion, Contenido, MiMazo, Pantalla, estilo::Gesto};
+use crate::{Accion, Contenido, MiMazo, Pantalla, discurso::Discurso, estilo::Gesto};
 use bevy::prelude::*;
 use reglas::{
     azar::Azar,
@@ -10,8 +10,7 @@ use reglas::{
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Fase {
-    /// El enemigo se presenta y el jugador mira sus cartas, sin reloj.
-    Saludo,
+    /// El enemigo habla y se le puede contestar. El reloj corre cuando termina.
     Turno,
     /// Se ve qué ha pasado con la frase, sin reloj.
     Reaccion(Resultado),
@@ -24,6 +23,8 @@ pub struct Partida {
     pub fase: Fase,
     /// Lo que suelta el enemigo tras la respuesta, o al acabar.
     pub replica: String,
+    /// Hasta dónde había dicho la frase, si se le ha interrumpido.
+    pub cortado: Option<usize>,
     /// Lo que ha hecho la última carta.
     pub aviso: Option<String>,
     /// Cuántas veces se ha llevado un golpe, para sacudir el dibujo.
@@ -38,10 +39,11 @@ impl Partida {
         let mano = mazo.repartir(contenido, &mut azar);
         let combate = Combate::nuevo(contenido, &enemigo, &mano, azar.clone());
         Some(Self {
-            replica: enemigo.saludo.clone(),
+            replica: String::new(),
             combate,
             enemigo,
-            fase: Fase::Saludo,
+            fase: Fase::Turno,
+            cortado: None,
             aviso: None,
             golpes: 0,
             azar: Azar::nuevo(semilla()),
@@ -60,9 +62,37 @@ impl Partida {
         }
     }
 
-    fn reaccionar(&mut self, resultado: Resultado) {
+    fn empezar_turno(&mut self, discurso: &mut Discurso, reloj: &mut Reloj) {
+        self.fase = Fase::Turno;
+        self.cortado = None;
+        let turno = self.combate.turno();
+        *reloj = Reloj::nuevo(turno.segundos);
+        // Si antes ha hablado otro, da tiempo a leerlo.
+        let espera = if turno.frase.contexto.is_some() {
+            1.3
+        } else {
+            0.35
+        };
+        let animo = self.combate.animo();
+        let texto = &turno.frase.texto;
+        discurso.empezar(texto, &self.enemigo, animo, espera, &mut self.azar);
+        discurso.prisa = self.combate.prisa();
+        // Solo al desarrollar, para poder probar partidas enteras de forma automática.
+        if cfg!(debug_assertions) {
+            info!(
+                "Frase {}: correcta {:?}, opciones {:?}",
+                turno.frase.id,
+                turno.correcta(),
+                turno.opciones
+            );
+        }
+    }
+
+    fn reaccionar(&mut self, resultado: Resultado, discurso: &mut Discurso, interrumpe: bool) {
+        self.cortado = interrumpe.then_some(discurso.dicho);
         let enemigo = &self.enemigo;
         let textos = match resultado {
+            Resultado::Acierto if interrumpe => &enemigo.interrumpido,
             Resultado::Acierto if self.combate.animo() == Animo::Furioso => &enemigo.furioso,
             Resultado::Acierto => &enemigo.molesto,
             Resultado::BienPasada => &enemigo.razonables,
@@ -75,14 +105,17 @@ impl Partida {
         }
         self.aviso = None;
         self.fase = Fase::Reaccion(resultado);
+        let animo = self.combate.animo();
+        discurso.empezar(&self.replica, &self.enemigo, animo, 0.3, &mut self.azar);
     }
 
-    fn despedirse(&mut self) {
-        let textos = match self.combate.estado() {
-            Estado::Ganado => &self.enemigo.despedidas,
-            _ => &self.enemigo.victorias,
+    fn despedirse(&mut self, discurso: &mut Discurso) {
+        let (textos, animo) = match self.combate.estado() {
+            Estado::Ganado => (&self.enemigo.despedidas, Animo::Furioso),
+            _ => (&self.enemigo.victorias, Animo::Sereno),
         };
         self.replica = self.azar.elige(textos).cloned().unwrap_or_default();
+        discurso.empezar(&self.replica, &self.enemigo, animo, 0.4, &mut self.azar);
     }
 }
 
@@ -91,18 +124,40 @@ impl Partida {
 pub struct Reloj {
     pub total: f32,
     pub queda: f32,
+    /// Durante este rato las respuestas no hacen nada, para que un doble clic no
+    /// conteste sin querer.
+    gracia: f32,
 }
 
+impl Reloj {
+    fn nuevo(segundos: f32) -> Self {
+        Self {
+            total: segundos,
+            queda: segundos,
+            gracia: GRACIA,
+        }
+    }
+}
+
+const GRACIA: f32 = 0.3;
+
 pub fn plugin(app: &mut App) {
-    app.init_resource::<Reloj>().add_systems(
-        Update,
-        (
-            empezar.run_if(not(in_state(Pantalla::Combate))),
-            (teclado, jugar, correr_reloj)
-                .chain()
-                .run_if(in_state(Pantalla::Combate)),
-        ),
-    );
+    // Sin esto, el botón que cierra la presentación se daría también por pulsado en el combate.
+    app.init_resource::<Reloj>()
+        .add_systems(
+            OnEnter(Pantalla::Combate),
+            |mut acciones: ResMut<Messages<Accion>>| acciones.clear(),
+        )
+        .add_systems(
+            Update,
+            (
+                empezar.run_if(not(in_state(Pantalla::Combate))),
+                sentarse.run_if(in_state(Pantalla::Presentacion)),
+                (teclado, jugar, correr_reloj)
+                    .chain()
+                    .run_if(in_state(Pantalla::Combate)),
+            ),
+        );
 }
 
 fn semilla() -> u64 {
@@ -123,6 +178,20 @@ fn empezar(
         && let Some(partida) = Partida::nueva(&contenido, &mazo)
     {
         commands.insert_resource(partida);
+        siguiente.set(Pantalla::Presentacion);
+    }
+}
+
+/// Acaba la presentación y el enemigo suelta la primera frase.
+fn sentarse(
+    mut acciones: MessageReader<Accion>,
+    mut partida: ResMut<Partida>,
+    mut discurso: ResMut<Discurso>,
+    mut reloj: ResMut<Reloj>,
+    mut siguiente: ResMut<NextState<Pantalla>>,
+) {
+    if acciones.read().any(|accion| *accion == Accion::Seguir) {
+        partida.empezar_turno(&mut discurso, &mut reloj);
         siguiente.set(Pantalla::Combate);
     }
 }
@@ -130,6 +199,7 @@ fn empezar(
 fn teclado(
     teclas: Res<ButtonInput<KeyCode>>,
     partida: Res<Partida>,
+    discurso: Res<Discurso>,
     mut acciones: MessageWriter<Accion>,
 ) {
     if partida.fase != Fase::Turno {
@@ -150,7 +220,11 @@ fn teclado(
             acciones.write(Accion::Responder(opcion.clone()));
         }
     }
-    if teclas.just_pressed(KeyCode::Space) {
+    if !discurso.terminado() {
+        if teclas.any_just_pressed([KeyCode::Enter, KeyCode::Space]) {
+            acciones.write(Accion::DejarTerminar);
+        }
+    } else if teclas.just_pressed(KeyCode::Space) {
         acciones.write(Accion::Responder(Respuesta::DejarPasar));
     }
 }
@@ -159,36 +233,28 @@ fn jugar(
     mut acciones: MessageReader<Accion>,
     contenido: Res<Contenido>,
     mut partida: ResMut<Partida>,
+    mut discurso: ResMut<Discurso>,
     mut reloj: ResMut<Reloj>,
     mut siguiente: ResMut<NextState<Pantalla>>,
 ) {
     for accion in acciones.read() {
         match accion {
             Accion::Seguir if partida.fase != Fase::Turno => {
-                if partida.fase != Fase::Saludo && !partida.combate.siguiente() {
-                    partida.despedirse();
+                if partida.combate.siguiente() {
+                    partida.empezar_turno(&mut discurso, &mut reloj);
+                } else {
+                    partida.despedirse(&mut discurso);
                     siguiente.set(Pantalla::Fin);
-                    continue;
-                }
-                partida.fase = Fase::Turno;
-                let turno = partida.combate.turno();
-                *reloj = Reloj {
-                    total: turno.segundos,
-                    queda: turno.segundos,
-                };
-                // Solo al desarrollar, para poder probar partidas enteras de forma automática.
-                if cfg!(debug_assertions) {
-                    info!(
-                        "Frase {}: correcta {:?}, opciones {:?}",
-                        turno.frase.id,
-                        turno.correcta(),
-                        turno.opciones
-                    );
                 }
             }
-            Accion::Responder(respuesta) if partida.fase == Fase::Turno => {
-                if let Some(resultado) = partida.combate.responder(respuesta) {
-                    partida.reaccionar(resultado);
+            Accion::DejarTerminar if partida.fase == Fase::Turno && !discurso.terminado() => {
+                discurso.terminar();
+                reloj.gracia = GRACIA;
+            }
+            Accion::Responder(respuesta) if partida.fase == Fase::Turno && reloj.gracia <= 0.0 => {
+                let interrumpe = !discurso.terminado() && *respuesta != Respuesta::DejarPasar;
+                if let Some(resultado) = partida.combate.responder(respuesta, interrumpe) {
+                    partida.reaccionar(resultado, &mut discurso, interrumpe);
                 }
             }
             Accion::UsarCarta(carta) if partida.fase == Fase::Turno => {
@@ -199,6 +265,7 @@ fn jugar(
                 if suceso == Suceso::Gallo(true) {
                     partida.golpes += 1;
                 }
+                discurso.prisa = partida.combate.prisa();
                 // Una carta puede dejar menos tiempo para la frase actual.
                 let total = partida.combate.turno().segundos;
                 if total != reloj.total {
@@ -206,7 +273,7 @@ fn jugar(
                     reloj.total = total;
                 }
                 if partida.combate.estado() == Estado::Ganado {
-                    partida.despedirse();
+                    partida.despedirse(&mut discurso);
                     siguiente.set(Pantalla::Fin);
                 }
             }
@@ -237,14 +304,20 @@ fn contar(suceso: &Suceso, partida: &Partida, carta: usize, contenido: &Contenid
     }
 }
 
-fn correr_reloj(tiempo: Res<Time>, mut reloj: ResMut<Reloj>, mut partida: ResMut<Partida>) {
-    if partida.fase != Fase::Turno {
+fn correr_reloj(
+    tiempo: Res<Time>,
+    mut reloj: ResMut<Reloj>,
+    mut discurso: ResMut<Discurso>,
+    mut partida: ResMut<Partida>,
+) {
+    reloj.gracia -= tiempo.delta_secs();
+    if partida.fase != Fase::Turno || !discurso.terminado() {
         return;
     }
     reloj.queda -= tiempo.delta_secs();
     if reloj.queda <= 0.0
         && let Some(resultado) = partida.combate.sin_tiempo()
     {
-        partida.reaccionar(resultado);
+        partida.reaccionar(resultado, &mut discurso, false);
     }
 }

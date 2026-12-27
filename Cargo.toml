@@ -32,6 +32,25 @@ bevy = { version = "=0.20.1", default-features = false, features = [
 reglas = { path = "reglas" }
 web-time = "1"
 
+# La voz de los personajes usa directamente el audio del navegador.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+web-sys = { version = "0.3", features = [
+    "AudioBuffer",
+    "AudioBufferSourceNode",
+    "AudioContext",
+    "AudioContextState",
+    "AudioDestinationNode",
+    "AudioNode",
+    "AudioParam",
+    "BiquadFilterNode",
+    "BiquadFilterType",
+    "GainNode",
+    "OscillatorNode",
+    "OscillatorType",
+    "Window",
+] }
+
 # El código propio se compila rápido y las dependencias, optimizadas.
 [profile.dev]
 opt-level = 1

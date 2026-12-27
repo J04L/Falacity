@@ -1,6 +1,6 @@
 //! Cómo acaba la partida: el enemigo se larga, o se queda celebrándolo.
 
-use crate::{Accion, Pantalla, combate::Retrato, estilo::*, partida::Partida};
+use crate::{Accion, Pantalla, combate::Retrato, discurso::Dicho, estilo::*, partida::Partida};
 use bevy::prelude::*;
 use reglas::combate::Estado;
 
@@ -58,7 +58,15 @@ fn pintar(mut commands: Commands, arte: Res<Arte>, partida: Res<Partida>) {
                         BackgroundColor(HUESO),
                         sombra(),
                     ))
-                    .with_child(arte.texto(&partida.replica, Letra::Fuerte, 34.0, TINTA));
+                    .with_children(|bocadillo| {
+                        Dicho {
+                            texto: &partida.replica,
+                            letra: Letra::Fuerte,
+                            cuerpo: 34.0,
+                            ..default()
+                        }
+                        .pintar(bocadillo, &arte);
+                    });
                 lienzo
                     .spawn((
                         Node {

@@ -268,6 +268,15 @@ impl Combate {
         }
     }
 
+    /// Cuánto más deprisa de lo normal habla el enemigo por culpa de los poderes.
+    pub fn prisa(&self) -> f32 {
+        if self.golpe_bajo {
+            1.0 / self.ajustes.ad_hominem_velocidad
+        } else {
+            1.0
+        }
+    }
+
     /// Los poderes que siguen activos, para enseñarlos en pantalla.
     pub fn activos(&self) -> Vec<Efecto> {
         [
@@ -283,20 +292,22 @@ impl Combate {
     }
 
     /// Contesta a la frase. Quedarse sin tiempo equivale a `DejarPasar`.
+    /// `interrumpe` indica que el enemigo aún no había terminado de hablar: acusarle así
+    /// da más si se acierta y cuesta más si se falla. Dejar pasar no es interrumpir.
     /// Devuelve `None` si no toca contestar o esa respuesta no se ofrece.
-    pub fn responder(&mut self, respuesta: &Respuesta) -> Option<Resultado> {
+    pub fn responder(&mut self, respuesta: &Respuesta, interrumpe: bool) -> Option<Resultado> {
         if !self.turno.se_ofrece(respuesta) {
             return None;
         }
-        self.resolver(respuesta)
+        self.resolver(respuesta, interrumpe)
     }
 
     /// Se acabó el tiempo: cuenta como dejarla pasar, aunque la opción no se viera.
     pub fn sin_tiempo(&mut self) -> Option<Resultado> {
-        self.resolver(&Respuesta::DejarPasar)
+        self.resolver(&Respuesta::DejarPasar, false)
     }
 
-    fn resolver(&mut self, respuesta: &Respuesta) -> Option<Resultado> {
+    fn resolver(&mut self, respuesta: &Respuesta, interrumpe: bool) -> Option<Resultado> {
         if self.turno.contestado || self.estado() != Estado::EnJuego {
             return None;
         }
@@ -306,7 +317,12 @@ impl Combate {
         let resultado = match respuesta {
             Respuesta::DejarPasar if acierta => Resultado::BienPasada,
             Respuesta::Acusar { .. } if acierta => {
-                self.sube_enfado(self.valor_del_acierto(respuesta));
+                let veces = if interrumpe {
+                    self.ajustes.interrumpir_acierto
+                } else {
+                    1
+                };
+                self.sube_enfado(self.valor_del_acierto(respuesta) * veces);
                 self.doble_o_nada = false;
                 if let Some(racha) = &mut self.avalancha {
                     *racha = racha.saturating_add(1);
@@ -323,7 +339,10 @@ impl Combate {
                 Resultado::SeCrece
             }
             Respuesta::Acusar { .. } => {
-                let golpe = if self.doble_o_nada { 2 } else { 1 };
+                let mut golpe = if self.doble_o_nada { 2 } else { 1 };
+                if interrumpe {
+                    golpe *= self.ajustes.interrumpir_fallo;
+                }
                 let vidas_perdidas = golpe.min(self.vidas);
                 self.vidas -= vidas_perdidas;
                 self.doble_o_nada = false;
@@ -501,22 +520,11 @@ impl Combate {
             return;
         };
 
-        let palabras = [Some(&frase.texto), frase.contexto.as_ref()]
-            .into_iter()
-            .flatten()
-            .map(|texto| texto.split_whitespace().count())
-            .sum::<usize>();
-        let mut segundos =
-            self.ajustes.segundos_base + self.ajustes.segundos_por_palabra * palabras as f32;
-        if self.golpe_bajo {
-            segundos *= self.ajustes.ad_hominem_velocidad;
-        }
-
         self.turno = Turno {
             opciones: self.elegir_opciones(&frase),
             frase,
             se_puede_pasar: true,
-            segundos,
+            segundos: self.ajustes.segundos_para_contestar / self.prisa(),
             chivatazo: None,
             contestado: false,
         };
@@ -572,7 +580,10 @@ mod pruebas {
     fn acertar(combate: &mut Combate) {
         poner(combate, true);
         let correcta = combate.turno.correcta();
-        assert_eq!(combate.responder(&correcta), Some(Resultado::Acierto));
+        assert_eq!(
+            combate.responder(&correcta, false),
+            Some(Resultado::Acierto)
+        );
     }
 
     fn fallar(combate: &mut Combate) -> Option<Resultado> {
@@ -583,7 +594,7 @@ mod pruebas {
             .iter()
             .find(|o| !combate.turno.acierta(o));
         let mala = mala.unwrap().clone();
-        combate.responder(&mala)
+        combate.responder(&mala, false)
     }
 
     fn usar(combate: &mut Combate, carta: usize) -> Suceso {
@@ -603,6 +614,32 @@ mod pruebas {
     }
 
     #[test]
+    fn interrumpir_dobla_lo_que_se_gana_y_lo_que_se_pierde() {
+        let mut c = combate(&[]);
+        poner(&mut c, true);
+        let correcta = c.turno.correcta();
+        assert_eq!(c.responder(&correcta, true), Some(Resultado::Acierto));
+        assert_eq!((c.enfado, c.vidas), (2, 3));
+
+        poner(&mut c, false);
+        let acusacion = c.turno.opciones[0].clone();
+        let resultado = c.responder(&acusacion, true);
+        assert_eq!(resultado, Some(Resultado::Fallo { vidas_perdidas: 2 }));
+        assert_eq!((c.enfado, c.vidas), (2, 1));
+    }
+
+    #[test]
+    fn dejar_pasar_antes_de_tiempo_no_es_interrumpir() {
+        let mut c = combate(&[]);
+        acertar(&mut c);
+        acertar(&mut c);
+        poner(&mut c, true);
+        let resultado = c.responder(&Respuesta::DejarPasar, true);
+        assert_eq!(resultado, Some(Resultado::SeCrece));
+        assert_eq!((c.enfado, c.vidas), (1, 3));
+    }
+
+    #[test]
     fn el_enfado_no_baja_de_cero() {
         let mut c = combate(&[]);
         poner(&mut c, true);
@@ -616,7 +653,7 @@ mod pruebas {
         acertar(&mut c);
         poner(&mut c, false);
         assert_eq!(
-            c.responder(&Respuesta::DejarPasar),
+            c.responder(&Respuesta::DejarPasar, false),
             Some(Resultado::BienPasada)
         );
         assert_eq!((c.enfado, c.vidas), (1, 3));
@@ -629,7 +666,7 @@ mod pruebas {
         poner(&mut c, false);
         let acusacion = c.turno.opciones[0].clone();
         assert_eq!(
-            c.responder(&acusacion),
+            c.responder(&acusacion, false),
             Some(Resultado::Fallo { vidas_perdidas: 1 })
         );
         assert_eq!(c.vidas, 1);
@@ -670,7 +707,7 @@ mod pruebas {
                 variante: variante.map(str::to_owned),
             };
             c.turno.opciones.push(respuesta.clone());
-            assert_eq!(c.responder(&respuesta), Some(Resultado::Acierto));
+            assert_eq!(c.responder(&respuesta, false), Some(Resultado::Acierto));
             assert_eq!(c.enfado, esperado);
         }
     }
@@ -752,6 +789,8 @@ mod pruebas {
         c.usar_carta(0);
         assert_eq!(c.aguante, 99);
         assert!(c.turno.segundos < antes);
+        poner(&mut c, true);
+        assert!(c.turno.segundos < antes);
     }
 
     #[test]
@@ -774,7 +813,7 @@ mod pruebas {
         let mut c = combate(&[]);
         poner(&mut c, true);
         c.turno.se_puede_pasar = false;
-        assert_eq!(c.responder(&Respuesta::DejarPasar), None);
+        assert_eq!(c.responder(&Respuesta::DejarPasar, false), None);
         assert_eq!(c.sin_tiempo(), Some(Resultado::SeCrece));
     }
 
@@ -871,7 +910,7 @@ mod pruebas {
                     } else {
                         azar.elige(&c.turno.ofrecidas()).unwrap().clone()
                     };
-                    c.responder(&respuesta).unwrap();
+                    c.responder(&respuesta, false).unwrap();
                     c.siguiente();
                     frases += 1;
                     assert!(frases < 1_000);

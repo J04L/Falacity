@@ -14,7 +14,7 @@ cargo install trunk --locked
 trunk serve --open
 ```
 
-La primera compilación tarda unos minutos. Se juega con el ratón o con el dedo. Con el teclado, los números del 1 al 4 eligen una falacia y el espacio deja pasar la frase.
+La primera compilación tarda unos minutos. Se juega con el ratón o con el dedo. Con el teclado, los números del 1 al 4 eligen una falacia, el espacio deja pasar la frase e Intro muestra lo que falta por decir. La M silencia las voces.
 
 ## Cambiar el juego sin programar
 

@@ -147,10 +147,20 @@ const escena = svg(1920, 1080, `
   <path d="M0 0H1920V96H0Z" fill="#2a1645"/><path d="M0 96H1920V116H0Z" fill="url(#oro)"/>
   <path d="M0 820H1920V1080H0Z" fill="url(#sombra)"/><path d="M0 812H1920V830H0Z" fill="url(#oro)"/>`);
 
+// Los rayos que giran detrás del enemigo en su presentación.
+const rayos = svg(900, 900, `
+  <radialGradient id="r" gradientUnits="userSpaceOnUse" cx="450" cy="450" r="450"><stop offset="0" stop-color="#ffe9a3" stop-opacity=".95"/><stop offset=".45" stop-color="${ORO}" stop-opacity=".5"/><stop offset="1" stop-color="#d9674f" stop-opacity="0"/></radialGradient>
+  ${rep(16, (i) => { const a = (i * Math.PI) / 8, l = i % 2 ? 0.07 : 0.13; return `<path d="M450 450L${giro(a - l, 450, 450, 450).join(' ')}L${giro(a + l, 450, 450, 450).join(' ')}Z" fill="url(#r)"/>`; })}
+  <circle cx="450" cy="450" r="230" fill="url(#r)" opacity=".5"/>`);
+
 // ---------- Iconos ----------
 const corazon = 'M40 70C8 48 4 30 10 18C18 4 34 8 40 22C46 8 62 4 70 18C76 30 72 48 40 70Z';
 const vida = svg(80, 80, `<path d="${corazon}" fill="#e23b4e" stroke="url(#oro)" stroke-width="6"/><path d="M20 26q4-9 12-8" stroke="#ffd0d0" stroke-width="5" fill="none"/>`);
 const vidaRota = svg(80, 80, `<path d="${corazon}" fill="#2b1c3c" stroke="#6f5d80" stroke-width="6"/><path d="M40 22l-7 12 12 9-7 14" stroke="#6f5d80" stroke-width="5" fill="none"/>`);
+
+const altavoz = (extra) => svg(80, 80, `<path d="M10 30h14l20-17v54L24 50H10z" fill="url(#oro)" stroke="${TINTA}" stroke-width="4"/>${extra}`);
+const vozSuena = altavoz(`<path d="M53 28q8 12 0 24M62 19q15 21 0 42" fill="none" stroke="${ORO}" stroke-width="6"/>`);
+const vozMuda = altavoz(`<path d="M54 30l18 20M72 30l-18 20" stroke="#e23b4e" stroke-width="7"/>`);
 
 (async () => {
   const navegador = await chromium.launch();
@@ -166,7 +176,10 @@ const vidaRota = svg(80, 80, `<path d="${corazon}" fill="#2b1c3c" stroke="#6f5d8
   for (const gesto of Object.keys(COLOR)) await guardar(`enemigos/hidra_cunado_${gesto}`, hidra(gesto));
   for (const [id, datos] of Object.entries(criaturas)) await guardar(`cartas/${id}`, carta(datos, id));
   await guardar('escena', escena);
+  await guardar('rayos', rayos);
   await guardar('iconos/vida', vida);
   await guardar('iconos/vida_rota', vidaRota);
+  await guardar('iconos/voz', vozSuena);
+  await guardar('iconos/voz_muda', vozMuda);
   await navegador.close();
 })();

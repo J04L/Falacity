@@ -1,10 +1,13 @@
 //! Falacias: las pantallas del juego, hechas con Bevy. Las reglas están en `reglas/`.
 
 mod combate;
+mod discurso;
 mod estilo;
 mod fin;
 mod inicio;
 mod partida;
+mod presentacion;
+mod voz;
 
 use bevy::{asset::AssetMetaCheck, prelude::*};
 use reglas::{combate::Respuesta, datos::Datos, mazo::Mazo};
@@ -16,6 +19,7 @@ pub enum Pantalla {
     Carga,
     Titulo,
     Mazo,
+    Presentacion,
     Combate,
     Fin,
 }
@@ -28,7 +32,10 @@ pub enum Accion {
     Jugar,
     Responder(Respuesta),
     UsarCarta(usize),
+    /// Un clic en el enemigo enseña lo que le queda por decir.
+    DejarTerminar,
     Seguir,
+    Silenciar,
 }
 
 #[derive(Resource, Deref)]
@@ -65,8 +72,10 @@ fn main() {
         .add_message::<Accion>()
         .add_plugins((
             estilo::plugin,
+            discurso::plugin,
             inicio::plugin,
             partida::plugin,
+            presentacion::plugin,
             combate::plugin,
             fin::plugin,
         ))

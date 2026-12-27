@@ -3,4 +3,5 @@
 pub mod azar;
 pub mod combate;
 pub mod datos;
+pub mod habla;
 pub mod mazo;

@@ -1,5 +1,6 @@
 //! Lo que se lee de `reglas/datos`: falacias, enemigos, frases y números del juego.
 
+use crate::habla::Voz;
 use serde::Deserialize;
 
 /// Qué hace el poder de una carta en «Sácalos de quicio».
@@ -69,11 +70,17 @@ pub struct Enemigo {
     pub id: String,
     pub nombre: String,
     pub papel: String,
+    /// Lo que se lee antes de su nombre, en la presentación.
+    pub anuncio: String,
+    /// Su título de leyenda, que va detrás del papel.
+    pub titulo: String,
     /// Entre qué valores suele estar su aguante, ambos incluidos.
     pub aguante: (u8, u8),
+    pub voz: Voz,
     pub saludo: String,
     pub molesto: Vec<String>,
     pub furioso: Vec<String>,
+    pub interrumpido: Vec<String>,
     pub burlas: Vec<String>,
     pub crecidas: Vec<String>,
     pub razonables: Vec<String>,
@@ -106,8 +113,9 @@ pub struct Frase {
 pub struct Ajustes {
     pub vidas: u8,
     pub opciones: usize,
-    pub segundos_base: f32,
-    pub segundos_por_palabra: f32,
+    pub segundos_para_contestar: f32,
+    pub interrumpir_acierto: u8,
+    pub interrumpir_fallo: u8,
     pub aguante_minimo: u8,
     pub aguante_maximo: u8,
     pub probabilidad_fuera_de_rango: f32,
@@ -254,6 +262,7 @@ mod pruebas {
             for textos in [
                 &enemigo.molesto,
                 &enemigo.furioso,
+                &enemigo.interrumpido,
                 &enemigo.burlas,
                 &enemigo.crecidas,
                 &enemigo.razonables,

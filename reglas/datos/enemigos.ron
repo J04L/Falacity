@@ -5,7 +5,21 @@
         id: "hidra_cunado",
         nombre: "Hidra de Lerna",
         papel: "Cuñado",
+        // Para la presentación. Se lee: anuncio, nombre, «papel, título».
+        anuncio: "Esta noche se sienta a tu mesa…",
+        titulo: "azote de las sobremesas",
         aguante: (4, 6),
+        // Va sobrado y casi no respira, porque las cabezas se pisan: cada oración la dice una.
+        // `pausas`: 1 es lo normal, menos es atropellado y más es solemne.
+        // `titubeos`: probabilidad de atascarse en una frase. Con el enfado aumenta.
+        voz: (
+            letras_por_segundo: 22.0,
+            pausas: 0.65,
+            variacion: 0.3,
+            titubeos: 0.18,
+            muletillas: ["esto…", "a ver…", "o sea…"],
+            tonos: [118.0, 150.0, 98.0],
+        ),
         saludo: "Siéntate, anda, que te lo explicamos los tres. De esto sabemos un rato.",
         // Lo que dice al acertarle una falacia, según lo cerca que esté de estallar.
         molesto: [
@@ -17,6 +31,12 @@
             "¡Que no me interrumpas! ¡Ninguna de las tres!",
             "¡La cabeza de la izquierda ya te tiene manía!",
             "¡Me estás dando la cena, que lo sepas!",
+        ],
+        // Cuando se le caza sin dejarle terminar.
+        interrumpido: [
+            "¡Que estaba hablando yo! ¡Los tres!",
+            "¡Oye, oye, déjame acab…! ¡Será posible!",
+            "¡No me cortes, que pierdo el hilo y la cabeza que lo llevaba!",
         ],
         // Cuando el jugador falla. Después va la pista de la frase.
         burlas: [

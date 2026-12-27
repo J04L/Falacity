@@ -2,10 +2,11 @@
 
 use crate::{
     Accion, Contenido, Pantalla,
+    discurso::{Dicho, Discurso, boton_voz},
     estilo::*,
     partida::{Fase, Partida, Reloj},
 };
-use bevy::{prelude::*, text::LineHeight, ui::InteractionDisabled};
+use bevy::{prelude::*, ui::InteractionDisabled, ui_widgets::Button};
 use reglas::{
     combate::{Estado, Respuesta, Resultado},
     datos::Efecto,
@@ -64,7 +65,7 @@ fn montar(mut commands: Commands, arte: Res<Arte>, mut partida: ResMut<Partida>)
                         align_items: AlignItems::Center,
                         justify_content: JustifyContent::FlexEnd,
                         column_gap: px(8),
-                        ..en(940.0, 0.0, 300.0, 62.0)
+                        ..en(880.0, 0.0, 300.0, 62.0)
                     },
                 ));
                 lienzo.spawn((
@@ -72,8 +73,10 @@ fn montar(mut commands: Commands, arte: Res<Arte>, mut partida: ResMut<Partida>)
                     en(50.0, 86.0, 480.0, 458.0),
                     ImageNode::new(arte.enemigo(&partida.enemigo.id, partida.gesto())),
                     UiTransform::default(),
-                    Pickable::IGNORE,
+                    Button,
+                    Accion::DejarTerminar,
                 ));
+                boton_voz(lienzo, 1196.0, 9.0);
                 // El pico del bocadillo, detrás de él.
                 lienzo.spawn((
                     en(566.0, 150.0, 40.0, 40.0),
@@ -92,6 +95,8 @@ fn montar(mut commands: Commands, arte: Res<Arte>, mut partida: ResMut<Partida>)
                     },
                     BackgroundColor(HUESO),
                     sombra(),
+                    Button,
+                    Accion::DejarTerminar,
                 ));
                 lienzo.spawn((
                     Zona::Respuestas,
@@ -159,7 +164,6 @@ fn pintar(
                 Zona::Vidas => vidas(padre, &arte, &contenido, &partida),
                 Zona::Bocadillo => bocadillo(padre, &arte, &partida),
                 Zona::Respuestas => match &partida.fase {
-                    Fase::Saludo => saludo(padre, &arte),
                     Fase::Turno => respuestas(padre, &arte, &contenido, &partida),
                     Fase::Reaccion(resultado) => {
                         reaccion(padre, &arte, &contenido, &partida, *resultado);
@@ -190,53 +194,24 @@ fn vidas(padre: &mut ChildSpawnerCommands, arte: &Arte, contenido: &Contenido, p
 }
 
 fn bocadillo(padre: &mut ChildSpawnerCommands, arte: &Arte, partida: &Partida) {
-    if partida.fase == Fase::Saludo {
-        padre.spawn(arte.texto(&partida.replica, Letra::Normal, 30.0, TINTA));
-        return;
-    }
     let frase = &partida.combate.turno().frase;
     if let Some(contexto) = &frase.contexto {
         padre.spawn(arte.texto(contexto, Letra::Cursiva, 22.0, NOCHE));
     }
+    let resuelta = matches!(partida.fase, Fase::Reaccion(_));
     // Al resolver la frase, se marca la parte exacta que hacía trampa.
-    let resuelta = matches!(partida.fase, Fase::Reaccion(_)) && !frase.fragmento.is_empty();
-    match frase.texto.split_once(&frase.fragmento) {
-        Some((antes, despues)) if resuelta => {
-            padre
-                .spawn(arte.texto(antes, Letra::Normal, 28.0, TINTA))
-                .with_children(|texto| {
-                    texto.spawn((
-                        TextSpan::new(&frase.fragmento),
-                        arte.letra(Letra::Fuerte, 28.0),
-                        TextColor(ROJO),
-                        LineHeight::RelativeToFont(1.12),
-                    ));
-                    texto.spawn((
-                        TextSpan::new(despues),
-                        arte.letra(Letra::Normal, 28.0),
-                        TextColor(TINTA),
-                        LineHeight::RelativeToFont(1.12),
-                    ));
-                });
-        }
-        _ => {
-            padre.spawn(arte.texto(&frase.texto, Letra::Normal, 28.0, TINTA));
-        }
+    let marca = (resuelta && !frase.fragmento.is_empty())
+        .then(|| frase.texto.find(&frase.fragmento))
+        .flatten()
+        .map(|desde| desde..desde + frase.fragmento.len());
+    Dicho {
+        texto: &frase.texto,
+        en_directo: !resuelta,
+        marca,
+        cortado: partida.cortado,
+        ..default()
     }
-}
-
-fn saludo(padre: &mut ChildSpawnerCommands, arte: &Arte) {
-    padre
-        .spawn((panel(NOCHE), BackgroundColor(NOCHE.with_alpha(0.92))))
-        .with_children(|panel| {
-            panel.spawn(arte.texto(
-                "Señala la trampa de cada frase, o déjala pasar si tiene razón. Abajo tienes tus tres poderes: cada uno se usa una vez.",
-                Letra::Normal,
-                24.0,
-                HUESO,
-            ));
-            panel.spawn(boton_dorado(arte, "Que hable", Accion::Seguir));
-        });
+    .pintar(padre, arte);
 }
 
 fn respuestas(
@@ -323,14 +298,26 @@ fn reaccion(
     let pista = frase.pista.clone();
     let (titulo, color, detalle) = match resultado {
         Resultado::Acierto => (
-            falacia.map_or("¡Cazada!".into(), |f| format!("¡{}!", f.nombre)),
+            {
+                let nombre = falacia.map_or("", |f| &f.nombre);
+                match partida.cortado {
+                    Some(_) => format!("¡{nombre}! Y a media frase"),
+                    None => format!("¡{nombre}!"),
+                }
+            },
             VERDE,
             falacia.map_or(String::new(), |f| f.que_hace.clone()),
         ),
         Resultado::BienPasada => ("Bien visto".into(), VERDE, "Ahí no había trampa.".into()),
         Resultado::SeCrece => ("Te la ha colado".into(), ROJO, pista),
-        Resultado::Fallo { vidas_perdidas: 2 } => ("Pierdes dos vidas".into(), ROJO, pista),
-        Resultado::Fallo { .. } => ("Pierdes una vida".into(), ROJO, pista),
+        Resultado::Fallo { vidas_perdidas } => {
+            let titulo = match vidas_perdidas {
+                1 => "Pierdes una vida",
+                2 => "Pierdes dos vidas",
+                _ => "Lo pierdes todo",
+            };
+            (titulo.into(), ROJO, pista)
+        }
         Resultado::Senuelo => ("El golpe, para el señuelo".into(), ORO, pista),
     };
 
@@ -348,18 +335,21 @@ fn reaccion(
                     ..default()
                 })
                 .with_children(|pie| {
-                    pie.spawn((
-                        Node {
-                            flex_shrink: 1.0,
+                    pie.spawn(Node {
+                        flex_grow: 1.0,
+                        flex_basis: px(0),
+                        ..default()
+                    })
+                    .with_children(|hueco| {
+                        Dicho {
+                            texto: &partida.replica,
+                            letra: Letra::Cursiva,
+                            cuerpo: 23.0,
+                            color: HUESO,
                             ..default()
-                        },
-                        arte.texto(
-                            &format!("«{}»", partida.replica),
-                            Letra::Cursiva,
-                            23.0,
-                            HUESO,
-                        ),
-                    ));
+                        }
+                        .pintar(hueco, arte);
+                    });
                     let seguir = match partida.combate.estado() {
                         Estado::EnJuego => "Sigue",
                         _ => "¿Y ahora?",
@@ -453,23 +443,29 @@ fn aviso(padre: &mut ChildSpawnerCommands, arte: &Arte, partida: &Partida) {
 
 fn mover_reloj(
     reloj: Res<Reloj>,
+    discurso: Res<Discurso>,
     partida: Res<Partida>,
     barra: Single<(&mut Node, &mut BackgroundColor), With<BarraReloj>>,
 ) {
-    let queda = if partida.fase == Fase::Turno && reloj.total > 0.0 {
-        (reloj.queda / reloj.total).clamp(0.0, 1.0)
+    // Mientras habla, la barra espera llena y apagada. Al terminar, se pone en marcha.
+    let (queda, tono) = if partida.fase != Fase::Turno || reloj.total <= 0.0 {
+        (0.0, ORO)
+    } else if !discurso.terminado() {
+        (1.0, ORO.with_alpha(0.35))
     } else {
-        0.0
+        let queda = (reloj.queda / reloj.total).clamp(0.0, 1.0);
+        (queda, if queda < 0.3 { ROJO } else { ORO })
     };
     let (mut nodo, mut color) = barra.into_inner();
     nodo.width = percent(queda * 100.0);
-    color.set_if_neq(BackgroundColor(if queda < 0.3 { ROJO } else { ORO }));
+    color.set_if_neq(BackgroundColor(tono));
 }
 
 /// El enemigo respira siempre, tiembla cuando se le caza y sale disparado al marcharse.
 fn animar_retrato(
     tiempo: Res<Time>,
     partida: Option<Res<Partida>>,
+    discurso: Res<Discurso>,
     mut retratos: Query<(&mut Retrato, &mut UiTransform)>,
 ) {
     let Some(partida) = partida else {
@@ -503,5 +499,7 @@ fn animar_retrato(
         }
         forma.translation = Val2::px(x, y);
         forma.rotation = Rot2::degrees(giro);
+        // Con cada sílaba se estira un poco, como si le saliera del cuerpo.
+        forma.scale = Vec2::new(1.0 - 0.006 * discurso.boca, 1.0 + 0.018 * discurso.boca);
     }
 }

@@ -89,8 +89,8 @@ mod pruebas {
         let mut datos = Datos::cargar();
         let mut mazo = Mazo::inicial(&datos);
         assert_eq!(mazo.cartas().len(), 10);
-        for carta in mazo.cartas()[..4].to_vec() {
-            assert!(mazo.alternar(&carta, &datos));
+        for carta in Mazo::inicial(&datos).cartas()[..4].iter() {
+            assert!(mazo.alternar(carta, &datos));
         }
         assert!(mazo.se_puede_jugar(&datos));
         datos.ajustes.mazo_maximo = 6;
