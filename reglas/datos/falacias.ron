@@ -1,0 +1,117 @@
+// Cada falacia es una familia: una carta base y, más adelante, sus variantes.
+// Una variante se añade en `variantes` con su propia definición y su propio poder:
+//   (id: "hombre_debil", nombre: "Hombre débil", que_hace: "…", ejemplo: "…",
+//    fuente: "…", criatura: "…", poder: (efecto: Senuelo, texto: "…"))
+// La imagen de cada carta es assets/cartas/<id>.png.
+[
+    (
+        base: (
+            id: "hombre_de_paja",
+            nombre: "Hombre de paja",
+            que_hace: "Deforma lo que has dicho para atacar esa versión.",
+            ejemplo: "Tú: «Habría que comer menos carne». Él: «O sea, que quieres prohibir las barbacoas. ¡Ni hablar!»",
+            fuente: "https://iep.utm.edu/fallacy/",
+            criatura: "Un gigante de paja con la armadura de otro.",
+            poder: (efecto: Senuelo, texto: "Un señuelo recibe el golpe de tu próximo fallo."),
+        ),
+    ),
+    (
+        base: (
+            id: "pendiente_resbaladiza",
+            nombre: "Pendiente resbaladiza",
+            que_hace: "Asegura, sin justificarlo, que un paso pequeño acabará en desastre.",
+            ejemplo: "«Si hoy se acuesta diez minutos más tarde, dejará el colegio y acabará en la cárcel.»",
+            fuente: "https://iep.utm.edu/fallacy/",
+            criatura: "Una serpiente de hielo cuya cola se convierte en avalancha.",
+            poder: (efecto: Avalancha, texto: "Cada acierto seguido enfada más. Si fallas, se le pasa todo."),
+        ),
+    ),
+    (
+        base: (
+            id: "ad_hominem",
+            nombre: "Ad hominem",
+            que_hace: "Ataca a la persona para rechazar lo que dice.",
+            ejemplo: "«¿Qué vas a saber tú de economía, si llevas calcetines con chanclas?»",
+            fuente: "https://iep.utm.edu/fallacy/",
+            criatura: "Un arquero que ignora el escudo y apunta siempre a la cara.",
+            poder: (efecto: GolpeBajo, texto: "Se enfadará antes, pero hablará más rápido."),
+        ),
+    ),
+    (
+        base: (
+            id: "falsa_dicotomia",
+            nombre: "Falsa dicotomía",
+            que_hace: "Presenta solo dos opciones cuando hay más.",
+            ejemplo: "«O vas al gimnasio todos los días o no te importa tu salud.»",
+            fuente: "https://iep.utm.edu/fallacy/",
+            criatura: "Un guardián de dos cabezas que tapa con las alas una tercera puerta.",
+            poder: (efecto: DosPuertas, texto: "Deja solo dos respuestas. Una es la buena."),
+        ),
+    ),
+    (
+        base: (
+            id: "apelacion_autoridad",
+            nombre: "Apelación a la autoridad",
+            que_hace: "Da algo por cierto porque lo dice alguien que no es experto en ello.",
+            ejemplo: "«Este jarabe funciona: lo toma un actor que hace de médico en la tele.»",
+            fuente: "https://iep.utm.edu/fallacy/",
+            criatura: "Una corona enorme que camina sola, sin nadie debajo.",
+            poder: (efecto: Chivatazo, texto: "Un dios te chiva la respuesta. A veces se equivoca."),
+        ),
+    ),
+    (
+        base: (
+            id: "generalizacion_apresurada",
+            nombre: "Generalización apresurada",
+            que_hace: "Saca una regla general de muy pocos casos.",
+            ejemplo: "«He conocido a dos personas de Cuenca y las dos roncaban. En Cuenca ronca todo el mundo.»",
+            fuente: "https://iep.utm.edu/fallacy/",
+            criatura: "Un gigante con mil ojos que solo abre uno.",
+            poder: (efecto: DobleONada, texto: "Tu próximo acierto vale doble. Si fallas, pierdes dos vidas."),
+        ),
+    ),
+    (
+        base: (
+            id: "apelacion_mayoria",
+            nombre: "Apelación a la mayoría",
+            que_hace: "Da algo por cierto porque lo cree mucha gente.",
+            ejemplo: "«Millones de personas creen en el horóscopo. Tanta gente no puede estar equivocada.»",
+            fuente: "https://iep.utm.edu/fallacy/",
+            criatura: "Una criatura hecha de una multitud que grita con una sola voz.",
+            poder: (efecto: Multitud, texto: "La multitud te apoya: durante tres frases, no se le pasa el enfado."),
+        ),
+    ),
+    (
+        base: (
+            id: "apelacion_naturaleza",
+            nombre: "Apelación a la naturaleza",
+            que_hace: "Da algo por bueno porque es natural, o por malo porque no lo es.",
+            ejemplo: "«Esta seta es cien por cien natural, así que no puede hacerte daño.»",
+            fuente: "https://fallacyfiles.org/adnature.html",
+            criatura: "Un ciervo majestuoso cubierto de flores y setas venenosas.",
+            poder: (efecto: Brebaje, texto: "Un brebaje te devuelve una vida, pero también le calma un poco."),
+        ),
+    ),
+    (
+        base: (
+            id: "falsa_causa",
+            nombre: "Falsa causa",
+            que_hace: "Da por causa de algo lo que solo pasó antes o a la vez.",
+            ejemplo: "«Me puse los calcetines rojos y ganó mi equipo. Ganamos gracias a mis calcetines.»",
+            fuente: "https://iep.utm.edu/fallacy/",
+            criatura: "Un gallo colosal convencido de que hace salir el sol.",
+            poder: (efecto: CantoDelGallo, texto: "Canta un gallo y te culpan: el enfado sube 2 o baja 1, al azar."),
+        ),
+    ),
+    (
+        base: (
+            id: "razonamiento_circular",
+            nombre: "Razonamiento circular",
+            que_hace: "Usa como prueba lo mismo que quiere demostrar.",
+            ejemplo: "«Yo siempre digo la verdad. Puedes creerme, porque nunca miento.»",
+            fuente: "https://iep.utm.edu/fallacy/",
+            criatura: "Un dragón que se persigue la cola y cree que avanza.",
+            poder: (efecto: VueltaAEmpezar, texto: "Recuperas el último poder que has usado."),
+        ),
+    ),
+]

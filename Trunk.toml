@@ -1,0 +1,6 @@
+[build]
+# Rutas relativas, para que el juego funcione en cualquier carpeta de un servidor.
+public_url = "./"
+
+[watch]
+ignore = ["arte", "target"]

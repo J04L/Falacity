@@ -1,0 +1,69 @@
+// Las imágenes de cada enemigo son assets/enemigos/<id>_<gesto>.png,
+// con los gestos sereno, picado, furioso y triunfal.
+[
+    (
+        id: "hidra_cunado",
+        nombre: "Hidra de Lerna",
+        papel: "Cuñado",
+        // Para la presentación. Se lee: anuncio, nombre, «papel, título».
+        anuncio: "Esta noche se sienta a tu mesa…",
+        titulo: "azote de las sobremesas",
+        aguante: (4, 6),
+        // Va sobrado y casi no respira, porque las cabezas se pisan: cada oración la dice una.
+        // `pausas`: 1 es lo normal, menos es atropellado y más es solemne.
+        // `titubeos`: probabilidad de atascarse en una frase. Con el enfado aumenta.
+        voz: (
+            letras_por_segundo: 22.0,
+            pausas: 0.65,
+            variacion: 0.3,
+            titubeos: 0.18,
+            muletillas: ["esto…", "a ver…", "o sea…"],
+            tonos: [118.0, 150.0, 98.0],
+        ),
+        saludo: "Siéntate, anda, que te lo explicamos los tres. De esto sabemos un rato.",
+        // Lo que dice al acertarle una falacia, según lo cerca que esté de estallar.
+        molesto: [
+            "Bueno, bueno. Ha sido una forma de hablar.",
+            "¿Perdona? Si eso lo sabe todo el mundo… que sepa.",
+            "Ya salió el listo de la mesa.",
+        ],
+        furioso: [
+            "¡Que no me interrumpas! ¡Ninguna de las tres!",
+            "¡La cabeza de la izquierda ya te tiene manía!",
+            "¡Me estás dando la cena, que lo sepas!",
+        ],
+        // Cuando se le caza sin dejarle terminar.
+        interrumpido: [
+            "¡Que estaba hablando yo! ¡Los tres!",
+            "¡Oye, oye, déjame acab…! ¡Será posible!",
+            "¡No me cortes, que pierdo el hilo y la cabeza que lo llevaba!",
+        ],
+        // Cuando el jugador falla. Después va la pista de la frase.
+        burlas: [
+            "¡Uy, uy, uy! Casi, campeón.",
+            "Tres cabezas riéndose de ti. A la vez.",
+            "Anda, ve a por hielo y te lo piensas.",
+        ],
+        // Cuando se le deja pasar una falacia.
+        crecidas: [
+            "¿Ves? Callado, porque tengo razón.",
+            "Quien calla otorga. Apúntatelo.",
+            "Y esto te lo cuento gratis.",
+        ],
+        // Cuando se deja pasar, con razón, un argumento válido.
+        razonables: [
+            "Hombre, alguna vez tenía que tener razón.",
+            "¿Nada que decir? Pues mira, eso estaba bien.",
+            "Una de las tres cabezas lee, ¿qué pasa?",
+        ],
+        despedidas: [
+            "¡Ni con tres cabezas me cabe lo tonto que eres!",
+            "¡Me voy! ¡Y me llevo el jamón, que lo traje yo!",
+            "¡Tienes menos luces que un pesebre de oferta!",
+        ],
+        victorias: [
+            "¿Lloras? Es normal. Tener razón por triplicado impresiona.",
+            "Otro que se va calentito. ¡Ponme otra, que invita él!",
+        ],
+    ),
+]
